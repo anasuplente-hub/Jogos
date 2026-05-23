@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chronos Hack: A Crise de 1383-1385</title>
+    <!-- Google Fonts para aspeto futurista e legível -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* CSS RESET & BASE STYLING */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: #060913;
+            color: #e2e8f0;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* CANVAS BACKGROUND (Efeito Matrix/Hacker de fundo) */
+        #matrixCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        /* MAIN TERMINAL CONTAINER */
+        .game-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 1024px;
+            height: 640px;
+            background: rgba(10, 15, 30, 0.85);
+            border: 2px solid #00f0ff;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.2), inset 0 0 15px rgba(0, 240, 255, 0.1);
+            display: grid;
+            grid-template-rows: 60px 1fr 50px;
+            overflow: hidden;
+            backdrop-filter: blur(8px);
+        }
+
+        /* HEADER / STATUS BAR */
+        header {
+            background: rgba(5, 10, 20, 0.9);
+            border-bottom: 2px solid #00f0ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 20px;
+            color: #00f0ff;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        .system-stats {
+            display: flex;
+            gap: 24px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 14px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-item .label {
+            color: #64748b;
+        }
+
+        .stat-item .val {
+            color: #00f0ff;
+            font-weight: bold;
+        }
+
+        .stat-item .val.danger {
+            color: #ef4444;
+            animation: pulse-red 1.5s infinite;
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* CONTENT GRID */
+        .main-content {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* SIDE PANEL (LOGS & SYSTEM CONTROL) */
+        .sidebar {
+            background: rgba(5, 8, 16, 0.6);
+            border-right: 1px solid rgba(0, 240, 255, 0.2);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-y: auto;
+        }
+
+        .mission-tracker {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tracker-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            color: #ffb700;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .mission-node {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .mission-node.active {
+            border-color: #00f0ff;
+            background: rgba(0, 240, 255, 0.05);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+        }
+
+        .mission-node.completed {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .mission-node i {
+            font-size: 14px;
+        }
+
+        .mission-node.active i { color: #00f0ff; }
+        .mission-node.completed i { color: #10b981; }
+        .mission-node.locked { opacity: 0.4; }
+
+        .terminal-feed {
+            margin-top: 20px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: #64748b;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            border-radius: 6px;
+            height: 120px;
+            overflow-y: auto;
+            border: 1px solid rgba(0, 240, 255, 0.05);
+        }
+
+        .feed-line {
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+
+        .feed-line.sys { color: #ffb700; }
+        .feed-line.ok { color: #10b981; }
+
+        /* CENTER AREA (NARRATIVE, QUESTIONS, INTERACTIVE INTERFACES) */
+        .screen-container {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .narrative-panel {
+            margin-bottom: 24px;
+        }
+
+        .screen-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            color: #00f0ff;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .screen-title span {
+            color: #ffb700;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 14px;
+        }
+
+        .narrative-text {
+            font-size: 15px;
+            line-height: 1.6;
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 18px;
+            border-radius: 8px;
+            border-left: 3px solid #ffb700;
+        }
+
+        /* INTERACTION / OPTIONS AREA */
+        .options-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-card {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .option-card:hover {
+            border-color: #00f0ff;
+            background: rgba(0, 240, 255, 0.03);
+            transform: translateX(5px);
+        }
+
+        .option-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: rgba(0, 240, 255, 0.1);
+            border: 1px solid #00f0ff;
+            color: #00f0ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .option-text {
+            font-size: 14px;
+            color: #e2e8f0;
+            line-height: 1.4;
+        }
+
+        /* FEEDBACK POPUP */
+        .feedback-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 8, 16, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+        }
+
+        .feedback-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .feedback-box {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(10, 15, 30, 0.95);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border-top: 5px solid #ef4444; /* Default to error color */
+        }
+
+        .feedback-box.correct {
+            border-top-color: #10b981;
+        }
+
+        .feedback-box.incorrect {
+            border-top-color: #ef4444;
+        }
+
+        .feedback-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .feedback-box.correct .feedback-icon { color: #10b981; }
+        .feedback-box.incorrect .feedback-icon { color: #ef4444; }
+
+        .feedback-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        .feedback-box.correct .feedback-title { color: #10b981; }
+        .feedback-box.incorrect .feedback-title { color: #ef4444; }
+
+        .feedback-desc {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #cbd5e1;
+            margin-bottom: 24px;
+            text-align: left;
+            background: rgba(255,255,255,0.02);
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .action-btn {
+            background: #00f0ff;
+            color: #060913;
+            border: none;
+            padding: 12px 30px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 240, 255, 0.3);
+        }
+
+        .action-btn:hover {
+            background: #ffb700;
+            box-shadow: 0 4px 15px rgba(255, 183, 0, 0.4);
+        }
+
+        /* FOOTER INFO BAR */
+        footer {
+            background: rgba(5, 10, 20, 0.95);
+            border-top: 1px solid rgba(0, 240, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .footer-link {
+            color: #00f0ff;
+            text-decoration: none;
+        }
+
+        /* AUDIO CONTROL IN HEADER */
+        .audio-toggle {
+            background: none;
+            border: none;
+            color: #00f0ff;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .audio-toggle:hover {
+            color: #ffb700;
+        }
+
+        /* SPECIAL VIEWS: START SCREEN & VICTORY SCREEN */
+        .intro-screen, .victory-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #060913;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .intro-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 42px;
+            color: #00f0ff;
+            font-weight: 900;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+            letter-spacing: 3px;
+        }
+
+        .intro-subtitle {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 16px;
+            color: #ffb700;
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+        }
+
+        .intro-card {
+            max-width: 600px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            color: #cbd5e1;
+            font-size: 15px;
+        }
+
+        .intro-card strong {
+            color: #00f0ff;
+        }
+
+        .victory-screen {
+            background: radial-gradient(circle, #0a1e1b 0%, #060913 100%);
+            border: 2px solid #10b981;
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.3);
+            display: none;
+        }
+
+        .victory-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 48px;
+            color: #10b981;
+            margin-bottom: 15px;
+            text-shadow: 0 0 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .victory-card {
+            max-width: 650px;
+            background: rgba(16, 185, 129, 0.05);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+            text-align: left;
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        .victory-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #10b981;
+            margin-bottom: 12px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .victory-card p {
+            margin-bottom: 12px;
+            color: #cbd5e1;
+        }
+
+        .badge-list {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            gap: 12px;
+        }
+
+        .badge-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            width: 100px;
+            text-align: center;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-item i {
+            font-size: 24px;
+        }
+
+        /* SOUND VISUALIZER/INDICATOR STYLING */
+        .sound-wave {
+            display: flex;
+            align-items: flex-end;
+            height: 14px;
+            gap: 2px;
+        }
+
+        .sound-bar {
+            width: 3px;
+            height: 100%;
+            background-color: #00f0ff;
+            animation: quiet 1.2s ease-in-out infinite alternate;
+        }
+
+        .sound-bar:nth-child(2) { animation-name: loud; animation-duration: 0.8s; }
+        .sound-bar:nth-child(3) { animation-name: medium; animation-duration: 1.0s; }
+
+        @keyframes quiet { 0% { height: 25%; } 100% { height: 75%; } }
+        @keyframes medium { 0% { height: 40%; } 100% { height: 100%; } }
+        @keyframes loud { 0% { height: 60%; } 100% { height: 12%; } }
+    </style>
+</head>
+<body>
+
+    <!-- DIGITAL CODE RAIN BACKGROUND -->
+    <canvas id="matrixCanvas"></canvas>
+
+    <!-- MAIN INTERACTIVE SYSTEM GRAPHICS -->
+    <div class="game-wrapper">
+        
+        <!-- HEADER / CONSOLE INFORMATION -->
+        <header>
+            <div class="logo">
+                <i class="fa-solid fa-hourglass-half"></i> CHRONOS HACK
+            </div>
+            <div class="system-stats">
+                <div class="stat-item">
+                    <span class="label">SISTEMA:</span>
+                    <span class="val">ALERTA CHRONOS-1383</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">LINHA DO TEMPO:</span>
+                    <span class="val" id="hud-timeline">A ESTABILIZAR...</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">AMEAÇA IA:</span>
+                    <span class="val danger" id="hud-threat">CRÍTICA (98%)</span>
+                </div>
+                <button class="audio-toggle" id="audioBtn" onclick="toggleAudio()">
+                    <div class="sound-wave" id="soundWave">
+                        <div class="sound-bar"></div>
+                        <div class="sound-bar"></div>
+                        <div class="sound-bar"></div>
+                    </div>
+                    <span id="audioStatus">Sons Ativos</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- GAME INTERFACE GRID -->
+        <div class="main-content">
+            
+            <!-- LEFT PANEL: LOGS & PROGRESS NODES -->
+            <div class="sidebar">
+                <div class="mission-tracker">
+                    <div class="tracker-title">Desbloqueio Histórico</div>
+                    <div class="mission-node" id="node-1">
+                        <i class="fa-solid fa-lock-open"></i>
+                        <span>1. Casamento Fatal</span>
+                    </div>
+                    <div class="mission-node locked" id="node-2">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>2. Fogo em Lisboa</span>
+                    </div>
+                    <div class="mission-node locked" id="node-3">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>3. O Tribunal do Reino</span>
+                    </div>
+                    <div class="mission-node locked" id="node-4">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>4. O Escudo de Ferro</span>
+                    </div>
+                    <div class="mission-node locked" id="node-5">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>5. A Padeira Heroica</span>
+                    </div>
+                </div>
+
+                <div class="terminal-feed-wrapper">
+                    <div class="tracker-title">Terminal do Hack</div>
+                    <div class="terminal-feed" id="feedBox">
+                        <div class="feed-line sys">> A carregar núcleo de descodificação...</div>
+                        <div class="feed-line sys">> Ligação à base temporal: 1383-1385 estabelecida.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER CONSOLE AREA -->
+            <div class="screen-container">
+                <div class="narrative-panel">
+                    <h2 class="screen-title" id="missionTitle">Missão 1 <span>// ORIGENS DA CRISE</span></h2>
+                    <div class="narrative-text" id="missionText">
+                        A carregar conteúdo histórico...
+                    </div>
+                </div>
+
+                <div class="options-panel" id="optionsBox">
+                    <!-- Opções serão injetadas dinamicamente via JS -->
+                </div>
+
+                <!-- OVERLAY FEEDBACK BOX -->
+                <div class="feedback-overlay" id="feedbackOverlay">
+                    <div class="feedback-box" id="feedbackBox">
+                        <div class="feedback-icon" id="feedbackIcon">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <h3 class="feedback-title" id="feedbackTitle">Descodificação Concluída</h3>
+                        <p class="feedback-desc" id="feedbackDesc">
+                            Exemplo de feedback pedagógico detalhado.
+                        </p>
+                        <button class="action-btn" id="nextBtn" onclick="nextStep()">Continuar Descodificação</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER: COPYRIGHT & LEGAL METRIC -->
+        <footer>
+            <span>Utilizador Conectado: Agente_Temporal_2º_Ciclo</span>
+            <span>Estudo da Crise de 1383-1385 | Conteúdo Curricular Oficial (História de Portugal)</span>
+        </footer>
+
+        <!-- SPECIAL SCREEN: INTRO/START SCREEN -->
+        <div class="intro-screen" id="introScreen">
+            <h1 class="intro-title">CHRONOS HACK</h1>
+            <p class="intro-subtitle">> SALVA A HISTÓRIA DA CRISE DE 1383-1385 <</p>
+            <div class="intro-card">
+                Olá, Recruta! A inteligência artificial rebelde <strong>S.I.G.M.A.</strong> bloqueou a nossa linha do tempo histórica. Se não a travarem, <strong>Portugal perderá a sua independência</strong> há 600 anos, apagando o nosso país do mapa!<br><br>
+                Acordaste dentro do terminal de segurança. Tens de infetar os nós corrompidos do S.I.G.M.A. resolvendo <strong>5 enigmas vitais</strong> sobre o desenrolar da crise medieval de 1383-1385. Estás pronto para hackear a história?
+            </div>
+            <button class="action-btn" onclick="startGame()">Iniciar Protocolo Hack</button>
+        </div>
+
+        <!-- SPECIAL SCREEN: VICTORY SCREEN -->
+        <div class="victory-screen" id="victoryScreen">
+            <h1 class="victory-title"><i class="fa-solid fa-shield-halved"></i> HISTÓRIA RESTAURADA!</h1>
+            <p class="intro-subtitle" style="color: #10b981;">> S.I.G.M.A. FOI TOTALMENTE ELIMINADO <</p>
+            <div class="victory-card">
+                <h3><i class="fa-solid fa-star"></i> Hack de Sucesso Realizado!</h3>
+                <p>Excelente trabalho, Recruta. Graças à tua inteligência e conhecimento sobre a <strong>Crise de 1383-1385</strong>, conseguiste travar a IA corrupta. Salvaguardaste as origens da resistência portuguesa e garantiste a manutenção do reino.</p>
+                <p><strong>A tua conquista restabeleceu os seguintes factos históricos cruciais:</strong></p>
+                <div class="badge-list">
+                    <div class="badge-item">
+                        <i class="fa-solid fa-file-contract"></i>
+                        <span>Rejeição de Salvaterra</span>
+                    </div>
+                    <div class="badge-item">
+                        <i class="fa-solid fa-crown"></i>
+                        <span>Nova Dinastia (Avis)</span>
+                    </div>
+                    <div class="badge-item">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Aljubarrota Invicta</span>
+                    </div>
+                    <div class="badge-item">
+                        <i class="fa-solid fa-heart"></i>
+                        <span>Independência Salva</span>
+                    </div>
+                </div>
+            </div>
+            <button class="action-btn" style="background-color:#10b981; color:#060913; box-shadow:0 4px 15px rgba(16,185,129,0.3);" onclick="restartGame()">Voltar a Jogar</button>
+        </div>
+
+    </div>
+
+    <!-- MAIN JAVASCRIPT GAME LOGIC -->
+    <script>
+        // WEB AUDIO SYSTEM FOR COOL CHIP MUSIC AND SOUND EFFECTS
+        let audioCtx = null;
+        let audioMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (audioMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'success') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(330, now); // E4
+                osc.frequency.setValueAtTime(440, now + 0.1); // A4
+                osc.frequency.setValueAtTime(554, now + 0.2); // C#5
+                osc.frequency.setValueAtTime(660, now + 0.3); // E5
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.setValueAtTime(0.12, now + 0.3);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            } else if (type === 'error') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.3);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'unlock') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(440, now);
+                osc.frequency.setValueAtTime(587, now + 0.15);
+                osc.frequency.setValueAtTime(880, now + 0.3);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        }
+
+        function toggleAudio() {
+            audioMuted = !audioMuted;
+            const statusText = document.getElementById('audioStatus');
+            const wave = document.getElementById('soundWave');
+            if (audioMuted) {
+                statusText.innerText = 'Sons Mutados';
+                wave.style.opacity = '0.3';
+            } else {
+                statusText.innerText = 'Sons Ativos';
+                wave.style.opacity = '1';
+                playSound('click');
+            }
+        }
+
+        // CANVAS DIGITAL BACKGROUND DESIGN (Chuva de código binário)
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const binaryChars = '13831385ABCDEF01'.split('');
+        const fontSize = 14;
+        let columns = Math.floor(canvas.width / fontSize);
+        let drops = [];
+
+        for (let x = 0; x < columns; x++) {
+            drops[x] = Math.random() * -100;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(6, 9, 19, 0.08)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#00f0ff';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = binaryChars[Math.floor(Math.random() * binaryChars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 45);
+
+        // GAME DATABASE (Narrativas, Questões, Escolhas e Feedback Pedagógico)
+        const db = [
+            {
+                mission: 1,
+                hudTime: "OUTUBRO DE 1383",
+                title: "O Casamento Fatal",
+                text: "A IA corrompeu as origens do caos! O rei D. Fernando de Portugal faleceu, deixando como herdeira a sua filha, D. Beatriz, que foi casada à força com o rei de Castela ao abrigo do polémico <strong>Tratado de Salvaterra de Magos</strong>. O plano de Castela é anexar a nossa terra, eliminando o nome de Portugal do futuro!<br><br>Precisas de acionar a resistência enviando um sinal crítico que alerte a burguesia e o povo de Lisboa sobre a ameaça real deste pacto de casamento. Qual é a grande ameaça que este tratado trazia se a rainha morresse sem outros filhos legítimos?",
+                options: [
+                    {
+                        key: "A",
+                        text: "O reino de Castela passaria a mandar em Portugal, acabando com a independência nacional através da herança do trono.",
+                        correct: true,
+                        pedagogical: "Exatamente! O Tratado previa que se D. Fernando falecesse sem herdeiros varões, a governação caberia temporariamente à rainha D. Leonor Teles, mas a coroa passaria diretamente para os herdeiros de D. Beatriz e do rei de Castela. Isto abria as portas para que o rei castelhano reclamasse governar diretamente Portugal, destruindo a nossa soberania."
+                    },
+                    {
+                        key: "B",
+                        text: "Portugal seria obrigado a doar todo o seu ouro e caravelas para as cruzadas no norte de África.",
+                        correct: false,
+                        pedagogical: "Incorreto. A exploração das caravelas e a expansão ultramarina ainda não tinham acontecido de forma massiva nesta época. O tratado focava puramente numa crise política de herança e sangue azul."
+                    },
+                    {
+                        key: "C",
+                        text: "O tratado dizia que a rainha D. Leonor Teles teria de abdicar para o trono ser entregue a Inglaterra.",
+                        correct: false,
+                        pedagogical: "Incorreto. D. Leonor Teles ia continuar a governar como regente após a morte de D. Fernando, mas em forte ligação com as decisões e influências de Castela, o que gerou profunda hostilidade no povo e na burguesia portuguesa."
+                    }
+                ]
+            },
+            {
+                mission: 2,
+                hudTime: "DEZEMBRO DE 1383",
+                title: "Fogo em Lisboa",
+                text: "O código do S.I.G.M.A. está a blindar a oposição! O povo de Lisboa está furioso com o favoritismo de D. Leonor Teles pelo Conde Andeiro (um nobre galego visto como traidor a favor de Castela). Para iniciar a revolta nacional, um grupo de conspiradores liderados pelo determinado <strong>D. João, Mestre de Avis</strong> (irmão ilegítimo do falecido rei D. Fernando) decide intervir.<br><br>As barreiras virtuais exigem saber: qual foi o golpe decisivo que desencadeou de vez a revolução e o levantamento popular em Lisboa a 6 de dezembro de 1383?",
+                options: [
+                    {
+                        key: "A",
+                        text: "A fuga da Rainha Leonor Teles para o reino de Aragão para pedir reforços.",
+                        correct: false,
+                        pedagogical: "Erro do sistema. Leonor Teles fugiu mais tarde para Alenquer e Santarém para pedir ajuda ao genro (Rei de Castela), mas não foi esse o ato desencadeador da fúria popular."
+                    },
+                    {
+                        key: "B",
+                        text: "O assassinato do Conde Andeiro no Paço Real por D. João, Mestre de Avis, secundado pelo apoio massivo do povo em armas nas ruas.",
+                        correct: true,
+                        pedagogical: "Excelente! O Mestre de Avis entrou no Paço Real e matou o odiado Conde Andeiro. O seu cúmplice Álvaro Pais cavalgou por Lisboa gritando que o Mestre estava em perigo. O povo acorreu em massa armada ao palácio para o defender, gritando pelo herói da independência. D. João foi aclamado 'Regedor e Defensor do Reino'!"
+                    },
+                    {
+                        key: "C",
+                        text: "A invasão imediata de barcos ingleses no Tejo para derrubar o clero e ocupar a Sé de Lisboa.",
+                        correct: false,
+                        pedagogical: "Acesso negado. Os ingleses apenas apoiaram mais tarde com um pequeno contingente militar por via de alianças estabelecidas, e não no início espontâneo da revolta em Lisboa."
+                    }
+                ]
+            },
+            {
+                mission: 3,
+                hudTime: "ABRIL DE 1385",
+                title: "O Tribunal do Reino",
+                text: "Uma muralha jurídica bloqueia o futuro! Para derrotar diplomaticamente o rei de Castela, que se diz o rei legítimo de Portugal por estar casado com D. Beatriz, o reino precisa de validar o seu novo governante na lei. O jurista brilhante <strong>João das Regras</strong> monta uma espécie de 'tribunal' nas famosas <strong>Cortes de Coimbra</strong> de 1385.<br><br>As rotas encriptadas do S.I.G.M.A. tentam invalidar a escolha do novo líder. Qual foi o argumento infalível que João das Regras usou para provar que a coroa portuguesa estava vaga e livre para eleger o Mestre de Avis?",
+                options: [
+                    {
+                        key: "A",
+                        text: "Provou que D. Beatriz tinha violado o Tratado de Salvaterra e que a sua herança era inválida, declarando o trono 'vago' e elegível pelas Cortes.",
+                        correct: true,
+                        pedagogical: "Impecável! João das Regras provou brilhantemente que o próprio rei de Castela desrespeitara o tratado original ao invadir Portugal e reclamar a coroa antes do tempo. Logo, a herança de D. Beatriz era inválida e o trono pertencia à soberania do povo (representada nas Cortes), que tinha legitimidade para escolher o Mestre de Avis como D. João I."
+                    },
+                    {
+                        key: "B",
+                        text: "Comprou a concordância de todos os nobres utilizando especiarias trazidas do Brasil.",
+                        correct: false,
+                        pedagogical: "Erro de datação histórica. O Brasil só seria achado mais de 100 anos depois (em 1500), e a disputa nas Cortes foi ganha por brilhantismo jurídico e lógico, não por suborno financeiro."
+                    },
+                    {
+                        key: "C",
+                        text: "Provou que o Papa tinha mandado uma carta que proibia qualquer castelhano de entrar em território português.",
+                        correct: false,
+                        pedagogical: "Incorreto. A Igreja estava dividida (o Grande Cisma do Ocidente) e de facto o Papa apoiado por Castela não ajudou em nada os argumentos diplomáticos portugueses."
+                    }
+                ]
+            },
+            {
+                mission: 4,
+                hudTime: "AGOSTO DE 1385",
+                title: "O Escudo de Ferro",
+                text: "A batalha das batalhas está prestes a ocorrer no campo de <strong>Aljubarrota</strong>. O exército de Castela avança com mais de 30 mil homens, incluindo a temida cavalaria pesada francesa. Os defensores de Portugal, liderados pelo genial estratega <strong>D. Nuno Álvares Pereira</strong> (o Condestável), somam apenas 6 mil bravos guerreiros.<br><br>Se os castelhanos romperem, Portugal deixará de existir. Para ultrapassar a barreira de simulação tática do S.I.G.M.A., seleciona a inovadora tática militar que salvou as forças portuguesas contra o esmagador número inimigo:",
+                options: [
+                    {
+                        key: "A",
+                        text: "Uma investida de cavalaria pesada que empurrou os inimigos de volta à fronteira das Beiras.",
+                        correct: false,
+                        pedagogical: "Falha na simulação. Se Portugal tentasse combater em terreno plano usando a força bruta de cavaleiros, teria sido totalmente cilindrado pela colossal superioridade numérica dos castelhanos."
+                    },
+                    {
+                        key: "B",
+                        text: "O uso de balões de ar quente para bombardear a retaguarda dos exércitos reais.",
+                        correct: false,
+                        pedagogical: "A tecnologia escolhida não corresponde ao ano de 1385! Os balões de ar quente só seriam concebidos séculos mais tarde por Bartolomeu de Gusmão."
+                    },
+                    {
+                        key: "C",
+                        text: "A 'Tática do Quadrado' no cimo de colinas, aliada à escavação de armadilhas camufladas no solo ('covas de lobo') para travar os cavalos inimigos.",
+                        correct: true,
+                        pedagogical: "Código quebrado! Incrível! A estratégia de D. Nuno Álvares Pereira tirou partido do relevo, do estreitamento do terreno e de defesas engenhosas escondidas na relva (valas e fossos). Quando a pesada cavalaria castelhana atacou a frente de batalha, tropeçou e colapsou sobre si própria, gerando pânico e permitindo que os arqueiros ingleses e infantes portugueses fizessem recuar o inimigo!"
+                    }
+                ]
+            },
+            {
+                mission: 5,
+                hudTime: "FUTURO DA NAÇÃO",
+                title: "A Padeira Heroica",
+                text: "Chegámos ao nó final! A vitória de Aljubarrota correu as vilas e gerou histórias lendárias de união popular. A lenda mais famosa conta que <strong>Brites de Almeida</strong>, a padeira de Aljubarrota, encontrou alguns soldados castelhanos em fuga escondidos no seu forno e tratou deles com a sua própria pá de madeira.<br><br>Para além do mito da padeira, o S.I.G.M.A. tenta agora esconder as reais consequências políticas desta enorme vitória. Desbloqueia o terminal selecionando o verdadeiro impacto histórico desta resolução da crise de 1383-1385 para Portugal:",
+                options: [
+                    {
+                        key: "A",
+                        text: "A subida ao trono da dinastia filipina e a unificação imediata das duas coroas sob a monarquia de Espanha.",
+                        correct: false,
+                        pedagogical: "Descodificação incorreta! A dinastia filipina e a perda temporária de independência (União Ibérica) só ocorreriam muito mais tarde, em 1580, após o desaparecimento de D. Sebastião."
+                    },
+                    {
+                        key: "B",
+                        text: "A consolidação definitiva da Independência de Portugal, dando início à prestigiada Dinastia de Avis e permitindo um período de estabilidade para as futuras Descobertas Marítimas.",
+                        correct: true,
+                        pedagogical: "Código Corretíssimo! Descodificação Total! A estrondosa vitória militar de Portugal em Aljubarrota confirmou D. João I como rei legítimo, consolidou a união nacional e afastou o perigo de anexação por parte de Castela. Com o início da Dinastia de Avis, Portugal pôde desenvolver a estabilidade comercial e científica necessária para, anos mais tarde, se lançar nos Descobrimentos Marítimos!"
+                    },
+                    {
+                        key: "C",
+                        text: "A decisão do Papa de mudar a capital de Roma para a cidade de Santarém como prémio pela coragem.",
+                        correct: false,
+                        pedagogical: "Erro informático. O Papa nunca planeou nem sugeriu transferir a capital do clero católico romano para o território português."
+                    }
+                ]
+            }
+        ];
+
+        // STATE MANAGER
+        let currentMissionIndex = 0;
+        let selectedOption = null;
+
+        // START GAME TRIGGER
+        function startGame() {
+            playSound('unlock');
+            document.getElementById('introScreen').style.display = 'none';
+            logTerminal("Sistemas ativos. Inicialização do nó temporal 1.");
+            loadMission(0);
+        }
+
+        // RESTART GAME TRIGGER
+        function restartGame() {
+            playSound('unlock');
+            currentMissionIndex = 0;
+            document.getElementById('victoryScreen').style.display = 'none';
+            document.getElementById('node-2').classList.add('locked');
+            document.getElementById('node-2').innerHTML = '<i class="fa-solid fa-lock"></i><span>2. Fogo em Lisboa</span>';
+            document.getElementById('node-3').classList.add('locked');
+            document.getElementById('node-3').innerHTML = '<i class="fa-solid fa-lock"></i><span>3. O Tribunal do Reino</span>';
+            document.getElementById('node-4').classList.add('locked');
+            document.getElementById('node-4').innerHTML = '<i class="fa-solid fa-lock"></i><span>4. O Escudo de Ferro</span>';
+            document.getElementById('node-5').classList.add('locked');
+            document.getElementById('node-5').innerHTML = '<i class="fa-solid fa-lock"></i><span>5. A Padeira Heroica</span>';
+            loadMission(0);
+        }
+
+        // WRITING TERMINAL LOGS
+        function logTerminal(text, type = 'sys') {
+            const feedBox = document.getElementById('feedBox');
+            const p = document.createElement('div');
+            p.className = `feed-line ${type}`;
+            p.innerText = `> ${text}`;
+            feedBox.appendChild(p);
+            feedBox.scrollTop = feedBox.scrollHeight;
+        }
+
+        // LOAD CURRENT MISSION SCREEN
+        function loadMission(index) {
+            const data = db[index];
+            selectedOption = null;
+
+            // Update HUD Metadata
+            document.getElementById('hud-timeline').innerText = data.hudTime;
+            document.getElementById('hud-threat').innerText = `MODERADA (${90 - (index * 15)}%)`;
+            if (index >= 3) {
+                document.getElementById('hud-threat').classList.remove('danger');
+                document.getElementById('hud-threat').style.color = '#ffb700';
+            }
+
+            // Update Mission titles & narratives
+            document.getElementById('missionTitle').innerHTML = `Missão ${data.mission} <span>// ${data.title.toUpperCase()}</span>`;
+            document.getElementById('missionText').innerHTML = data.text;
+
+            // Injetar Opções
+            const optionsBox = document.getElementById('optionsBox');
+            optionsBox.innerHTML = '';
+
+            data.options.forEach(opt => {
+                const card = document.createElement('div');
+                card.className = 'option-card';
+                card.onclick = () => selectOption(opt);
+                card.innerHTML = `
+                    <div class="option-badge">${opt.key}</div>
+                    <div class="option-text">${opt.text}</div>
+                `;
+                optionsBox.appendChild(card);
+            });
+
+            // Update sidebar indicators
+            for (let i = 1; i <= 5; i++) {
+                const node = document.getElementById(`node-${i}`);
+                if (i < data.mission) {
+                    node.className = 'mission-node completed';
+                    node.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${i}. ${db[i-1].title}</span>`;
+                } else if (i === data.mission) {
+                    node.className = 'mission-node active';
+                    node.innerHTML = `<i class="fa-solid fa-lock-open"></i> <span>${i}. ${data.title}</span>`;
+                } else {
+                    node.className = 'mission-node locked';
+                    node.innerHTML = `<i class="fa-solid fa-lock"></i> <span>${i}. ${db[i-1].title}</span>`;
+                }
+            }
+
+            logTerminal(`A carregar coordenadas: ${data.hudTime}...`, 'sys');
+        }
+
+        // SELECTION MECHANISM
+        function selectOption(opt) {
+            playSound('click');
+            selectedOption = opt;
+            
+            const overlay = document.getElementById('feedbackOverlay');
+            const box = document.getElementById('feedbackBox');
+            const icon = document.getElementById('feedbackIcon');
+            const title = document.getElementById('feedbackTitle');
+            const desc = document.getElementById('feedbackDesc');
+            const nextBtn = document.getElementById('nextBtn');
+
+            overlay.classList.add('show');
+
+            if (opt.correct) {
+                playSound('success');
+                box.className = 'feedback-box correct';
+                icon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                title.innerText = 'DESCODIFICAÇÃO CONCLUÍDA!';
+                desc.innerHTML = opt.pedagogical;
+                nextBtn.innerText = currentMissionIndex === 4 ? "Finalizar Restauro Histórico" : "Avançar Próximo Nó";
+                logTerminal(`Nó temporal ${db[currentMissionIndex].mission} restaurado com sucesso.`, 'ok');
+            } else {
+                playSound('error');
+                box.className = 'feedback-box incorrect';
+                icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                title.innerText = 'ERRO NA ENCRIPTAÇÃO!';
+                desc.innerHTML = opt.pedagogical + "<br><br><strong>Instruções do Sistema:</strong> Clica no botão abaixo para reiniciar o bypass deste nó e escolhe outra opção.";
+                nextBtn.innerText = "Tentar Novo Bypass";
+                logTerminal(`Falha ao hackear o nó ${db[currentMissionIndex].mission}. Resposta errada detetada.`, 'sys');
+            }
+        }
+
+        // STEP ADVANCEMENT
+        function nextStep() {
+            playSound('click');
+            const overlay = document.getElementById('feedbackOverlay');
+            overlay.classList.remove('show');
+
+            if (selectedOption && selectedOption.correct) {
+                if (currentMissionIndex < 4) {
+                    currentMissionIndex++;
+                    loadMission(currentMissionIndex);
+                } else {
+                    // Trigger Victory Screen
+                    playSound('unlock');
+                    document.getElementById('victoryScreen').style.display = 'flex';
+                    logTerminal("Todas as fendas temporais foram eliminadas. S.I.G.M.A completamente banido.", "ok");
+                }
+            }
+        }
+    </script>
+</body>
+</html>
